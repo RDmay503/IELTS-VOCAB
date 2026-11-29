@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function load(k,def){try{return JSON.parse(localStorage.getItem('mm-'+k))??def}catch{return def}}
 function put(k,v){localStorage.setItem('mm-'+k,JSON.stringify(v))}
 let saved=load('saved',{}),done=load('done',{}),daily=load('daily',{}),scale=load('scale',20),view='today',filter='全部',active,day,selected=false;
-const all=()=>Object.values(Object.fromEntries([...ARTICLES,...Object.values(daily),...Object.values(saved),...Object.values(quoteArticles)].map(a=>[a.id,a])));
+const all=()=>Object.values(Object.fromEntries([...ARTICLES,...Object.values(daily),...Object.values(saved),...Object.values(quoteArticles)].map(a=>[a.id,a]))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 function datestr(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())}
 function initial(){const n=Math.floor((Date.parse(day)-Date.parse('2026-11-18'))/86400000);return daily[day]||ARTICLES[((n%ARTICLES.length)+ARTICLES.length)%ARTICLES.length]}
 function wordMarkup(text){
@@ -41,7 +41,7 @@ function render(animate=false){
  const heading='<div class="heading"><h1>'+(view==='saved'?'我的收藏':'今日阅读')+'</h1><span class="date">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'}).toUpperCase()+'</span></div>';
  if(view==='saved'){renderLibrary(heading);return}
  const a=active,n=Object.keys(done).length,length=a.paragraphs.join(' ').split(/\s+/).length;
- $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(a.level)+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="版画风的月夜山峦"></div><article class="panel paper"><div class="bar"><h3>阅读正文</h3><div class="actions"><button id="size" title="调整正文字号">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" title="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">单击单词查义，双击收藏单词；长按或拖选文字收藏表达</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · 原文及作者</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ 已读完 · 星星已入罐':'✧ 读完了，收下一颗星')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;我的星星罐</h3><div class="jarArt" aria-hidden="true"><i class="spark" style="top:18px;left:13px">✧</i><i class="spark" style="right:6px;top:57px">✦</i><i class="spark" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass"><div class="stars '+(animate?'drop':'')+'">'+('★'.repeat(Math.min(n,15)))+'</div></div></div><span class="count">'+n+'</span> 颗星星<p>每读完一篇，收集一颗星星</p></section><section class="panel side"><h3>更多阅读</h3><select id="filter" aria-label="文章难度">'+['全部',...new Set(all().map(v=>v.level))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&(filter==='全部'||b.level===filter)).map(item).join('')||'<p>该难度暂无其他文章</p>')+'</section></aside></div>';
+ $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(a.level)+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="版画风的月夜山峦"></div><article class="panel paper"><div class="bar"><h3>阅读正文</h3><div class="actions"><button id="size" title="调整正文字号">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" title="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">单击单词查义，双击收藏单词；长按或拖选文字收藏表达</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · 原文及作者</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ 已读完 · 星星已入罐':'✧ 读完了，收下一颗星')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;我的星星罐</h3><div class="jarArt" aria-hidden="true"><i class="spark" style="top:18px;left:13px">✧</i><i class="spark" style="right:6px;top:57px">✦</i><i class="spark" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass"><div class="stars '+(animate?'drop':'')+'">'+('★'.repeat(Math.min(n,15)))+'</div></div></div><span class="count">'+n+'</span> 颗星星<p>每读完一篇，收集一颗星星</p></section><section class="panel side"><h3>更多阅读</h3><select id="filter" aria-label="文章难度">'+['全部',...new Set(all().map(v=>v.level))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&!done[b.id]&&(filter==='全部'||b.level===filter)).map(item).join('')||'<p>该难度暂无未读文章</p>')+'</section></aside></div>';
  $('#size').onclick=()=>{scale=scale>=24?18:scale+2;put('scale',scale);render()};$('#bookmark').onclick=e=>{const button=e.currentTarget,on=!saved[a.id];if(on)saved[a.id]=a;else delete saved[a.id];put('saved',saved);button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',on?'取消收藏文章':'收藏文章');button.title=on?'取消收藏文章':'收藏文章';button.classList.remove('star-just-toggled');void button.offsetWidth;button.classList.add('star-just-toggled');notice(on?'文章已收藏':'已取消文章收藏')};$('#finish').onclick=()=>{if(done[a.id])return;done[a.id]=true;put('done',done);render();dropStar()};$('#filter').onchange=e=>{filter=e.target.value;render()}
 }
 let lookup=0;
@@ -61,12 +61,36 @@ $('#close').onclick=()=>$('#card').close();$('#card').onclick=e=>{if(e.target===
 $('#main').ondblclick=e=>{const el=e.target.closest('[data-word]');if(!el)return;e.preventDefault();clearTimeout(wordClickTimer);toggleWordFavorite(el.dataset.word,el.closest('p')?.dataset.paragraph)};
 $('#main').onkeydown=e=>{if(e.target.dataset.word&&['Enter',' '].includes(e.key)){e.preventDefault();showWord(e.target.dataset.word)}};
 $('#saved').innerHTML=favoriteIcon+' 收藏库';$('#saved').onclick=()=>{view=view==='saved'?'today':'saved';render()};$('#today').onclick=()=>{view='today';selected=false;active=initial();render()};
-async function refresh(){day=datestr();active=initial();render();if(daily[day])return;const key=day;
-try{const path=key.replaceAll('-','/');let res=await fetch('./feed/'+path+'.json',{signal:AbortSignal.timeout(6000)});if(!res.ok)res=await fetch('https://api.wikimedia.org/feed/v1/wikipedia/en/featured/'+path,{signal:AbortSignal.timeout(6000)});const j=(await res.json()).tfa;if(!j?.extract)return;daily[key]={id:'wiki-'+j.title,title:j.titles.normalized,topic:'Wikipedia',level:'进阶',paragraphs:[j.extract],focus:[],source:'https://en.wikipedia.org/wiki/'+encodeURIComponent(j.title)};put('daily',daily);if(!selected&&key===day){active=initial();render()}}catch{}}
+function articleFromFeed(j,key){
+ const t=j?.tfa;if(!t?.extract)return null;
+ return {id:'wiki-'+t.title,title:t.titles.normalized,topic:'Wikipedia',level:'进阶',date:key,paragraphs:[t.extract],focus:[],source:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.title)}
+}
+let recentForDay='';
+async function loadRecentReadings(){
+ if(recentForDay===day)return;
+ recentForDay=day;
+ const base=new Date(day+'T12:00:00+08:00');
+ const keys=Array.from({length:14},(_,i)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(base-i*86400000)));
+ const results=await Promise.all(keys.map(async key=>{
+  try{const res=await fetch('./feed/'+key.replaceAll('-','/')+'.json',{signal:AbortSignal.timeout(6000)});if(!res.ok)return null;return [key,articleFromFeed(await res.json(),key)]}catch{return null}
+ }));
+ let changed=false;
+ results.forEach(pair=>{if(pair?.[1]&&daily[pair[0]]?.id!==pair[1].id){daily[pair[0]]=pair[1];changed=true}});
+ Object.keys(daily).sort().slice(0,-45).forEach(key=>{delete daily[key];changed=true});
+ if(changed)put('daily',daily)
+}
+async function refresh(){
+ day=datestr();active=initial();render();
+ await loadRecentReadings();
+ if(!daily[day]){
+  try{const path=day.replaceAll('-','/'),res=await fetch('https://api.wikimedia.org/feed/v1/wikipedia/en/featured/'+path,{signal:AbortSignal.timeout(6000)});const article=articleFromFeed(await res.json(),day);if(article){daily[day]=article;put('daily',daily)}}catch{}
+ }
+ if(!selected){active=initial();render()}
+}
 const clips=load('clips',[]), quoteArticles=load('quoteArticles',{}), wordFavorites=load('wordFavorites',{});
 let choice=null, section='clips';
 const picker=document.createElement('button');
-picker.className='clipPicker';picker.hidden=true;picker.innerHTML=favoriteIcon+'<span>收藏选中表达</span>';
+picker.className='clipPicker';picker.hidden=true;picker.innerHTML=favoriteIcon;picker.setAttribute('aria-label','收藏选中表达');picker.title='收藏选中表达';
 document.body.append(picker);
 function clearChoice(){choice=null;picker.hidden=true}
 document.addEventListener('selectionchange',()=>{
@@ -89,7 +113,12 @@ document.addEventListener('selectionchange',()=>{
   const tail=range.cloneRange();tail.selectNodeContents(paragraphs[last]);tail.setEnd(range.endContainer,range.endOffset);segments[segments.length-1].end=tail.toString().length;
  }
  choice={id:'clip-'+Date.now().toString(36),articleId:active.id,first,last,start:before.toString().length,text,segments};
+ const rect=range.getBoundingClientRect(),wasHidden=picker.hidden;
+ picker.style.left=Math.max(26,Math.min(innerWidth-26,rect.right+14))+'px';
+ picker.style.top=Math.max(26,Math.min(innerHeight-26,rect.bottom+8))+'px';
  picker.hidden=false;
+ if(wasHidden){picker.classList.remove('selection-spark');void picker.offsetWidth;picker.classList.add('selection-spark')}
+
 });
 picker.onpointerdown=e=>e.preventDefault();
 picker.onclick=()=>{

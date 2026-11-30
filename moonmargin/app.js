@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(k,def){try{return JSON.parse(localStorage.getItem('mm-'+k))??def}catch{return def}}
 function put(k,v){localStorage.setItem('mm-'+k,JSON.stringify(v))}
-let saved=load('saved',{}),done=load('done',{}),daily=load('daily',{}),scale=load('scale',20),view='today',filter='全部',active,day,selected=false;
+let saved=load('saved',{}),done=load('done',{}),daily=load('daily',{}),scale=load('scale',20),view='today',filter='All',active,day,selected=false;
 const all=()=>Object.values(Object.fromEntries([...ARTICLES,...Object.values(daily),...Object.values(saved),...Object.values(quoteArticles)].map(a=>[a.id,a]))).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 function datestr(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())}
 function initial(){const n=Math.floor((Date.parse(day)-Date.parse('2026-11-18'))/86400000);return daily[day]||ARTICLES[((n%ARTICLES.length)+ARTICLES.length)%ARTICLES.length]}
@@ -12,7 +12,7 @@ function wordMarkup(text){
  let html='',last=0,match;
  while((match=pattern.exec(text))){
   const w=match[0],key=w.toLowerCase();
-  html+=esc(text.slice(last,match.index))+'<span role="button" tabindex="0" class="word '+(active.focus?.includes(key)?'focus ':'')+(wordFavorites[key]?'saved-word':'')+'" data-word="'+esc(w)+'" title="'+(wordFavorites[key]?'双击取消收藏':'单击查词，双击收藏')+'">'+esc(w)+'</span>';
+  html+=esc(text.slice(last,match.index))+'<span role="button" tabindex="0" class="word '+(active.focus?.includes(key)?'focus ':'')+(wordFavorites[key]?'saved-word':'')+'" data-word="'+esc(w)+'" title="'+(wordFavorites[key]?'Double-click to remove':'Click for definition; double-click to save')+'">'+esc(w)+'</span>';
   last=pattern.lastIndex;
  }
  return html+esc(text.slice(last))
@@ -34,36 +34,53 @@ function words(p,index){
  });
  return html+wordMarkup(p.slice(cursor))
 }
-function item(a){return '<button class="item" data-open="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(a.level)+' · '+esc(a.topic)+'</small></button>'}
+function levelName(level){return level==='\u8fdb\u9636'?'Advanced':level}
+function item(a){return '<button class="item" data-open="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(levelName(a.level))+' · '+esc(a.topic)+'</small></button>'}
 function render(animate=false){
  clearChoice();
  document.documentElement.style.setProperty('--read',scale+'px');$('#today').className=view==='today'?'active':'';$('#saved').className=view==='saved'?'active':'';
- const heading='<div class="heading"><h1>'+(view==='saved'?'我的收藏':'今日阅读')+'</h1><span class="date">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'}).toUpperCase()+'</span></div>';
+ const heading='<div class="heading"><h1>'+(view==='saved'?'My Favorites':'Today’s Reading')+'</h1><span class="date">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'}).toUpperCase()+'</span></div>';
  if(view==='saved'){renderLibrary(heading);return}
  const a=active,n=Object.keys(done).length,length=a.paragraphs.join(' ').split(/\s+/).length;
- $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(a.level)+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="版画风的月夜山峦"></div><article class="panel paper"><div class="bar"><h3>阅读正文</h3><div class="actions"><button id="size" title="调整正文字号">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" title="'+(saved[a.id]?'取消收藏文章':'收藏文章')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">单击单词查义，双击收藏单词；长按或拖选文字收藏表达</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · 原文及作者</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ 已读完 · 星星已入罐':'✧ 读完了，收下一颗星')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;我的星星罐</h3><div class="jarArt" aria-hidden="true"><i class="spark" style="top:18px;left:13px">✧</i><i class="spark" style="right:6px;top:57px">✦</i><i class="spark" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass"><div class="stars '+(animate?'drop':'')+'">'+('★'.repeat(Math.min(n,15)))+'</div></div></div><span class="count">'+n+'</span> 颗星星<p>每读完一篇，收集一颗星星</p></section><section class="panel side"><h3>更多阅读</h3><select id="filter" aria-label="文章难度">'+['全部',...new Set(all().map(v=>v.level))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&!done[b.id]&&(filter==='全部'||b.level===filter)).map(item).join('')||'<p>该难度暂无未读文章</p>')+'</section></aside></div>';
- $('#size').onclick=()=>{scale=scale>=24?18:scale+2;put('scale',scale);render()};$('#bookmark').onclick=e=>{const button=e.currentTarget,on=!saved[a.id];if(on)saved[a.id]=a;else delete saved[a.id];put('saved',saved);button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',on?'取消收藏文章':'收藏文章');button.title=on?'取消收藏文章':'收藏文章';button.classList.remove('star-just-toggled');void button.offsetWidth;button.classList.add('star-just-toggled');notice(on?'文章已收藏':'已取消文章收藏')};$('#finish').onclick=()=>{if(done[a.id])return;done[a.id]=true;put('done',done);render();dropStar()};$('#filter').onchange=e=>{filter=e.target.value;render()}
+ $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(levelName(a.level))+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="Woodcut-style moonlit mountains"></div><article class="panel paper"><div class="bar"><h3>Reading</h3><div class="actions"><button id="size" title="Adjust text size">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" title="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">Click a word for its definition; double-click to save it. Select any sentence or expression to save it.</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · Original article and authors</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ Finished · Star added to the jar':'✧ Finish reading and collect a star')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;My Star Jar</h3><div class="jarArt" aria-hidden="true"><i class="spark" style="top:18px;left:13px">✧</i><i class="spark" style="right:6px;top:57px">✦</i><i class="spark" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass"><div class="stars '+(animate?'drop':'')+'">'+('★'.repeat(Math.min(n,15)))+'</div></div></div><span class="count">'+n+'</span> stars<p>One finished reading, one new star</p></section><section class="panel side"><h3>More Readings</h3><select id="filter" aria-label="Reading level">'+['All',...new Set(all().map(v=>levelName(v.level)))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&!done[b.id]&&(filter==='All'||levelName(b.level)===filter)).map(item).join('')||'<p>No unread articles at this level.</p>')+'</section></aside></div>';
+ $('#size').onclick=()=>{scale=scale>=24?18:scale+2;put('scale',scale);render()};$('#bookmark').onclick=e=>{const button=e.currentTarget,on=!saved[a.id];if(on)saved[a.id]=a;else delete saved[a.id];put('saved',saved);button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',on?'Remove article from favorites':'Save article');button.title=on?'Remove article from favorites':'Save article';button.classList.remove('star-just-toggled');void button.offsetWidth;button.classList.add('star-just-toggled');notice(on?'Article saved':'Article removed from favorites')};$('#finish').onclick=()=>{if(done[a.id])return;done[a.id]=true;put('done',done);render();dropStar()};$('#filter').onchange=e=>{filter=e.target.value;render()}
 }
 let lookup=0;
-async function showWord(raw){const id=++lookup,w=raw.toLowerCase(),d=WORDS[w];const p=active.paragraphs.find(s=>s.toLowerCase().match(new RegExp('\\b'+w+'\\b')))||'';const sentence=p.match(/[^.!?]+[.!?]?/g)?.find(s=>s.toLowerCase().includes(w))?.trim()||p;
-const body=(def)=>{if(id!==lookup)return;$('#definition').innerHTML='<span class="ey">WORD CARD</span><h2>'+esc(raw)+'</h2>'+def+'<hr><small>文中例句</small><p lang="en">'+esc(sentence)+'</p>'};if(!$('#card').open)$('#card').showModal();if(d){body('<p>'+esc(d.pos||'')+' '+esc(d.ipa||'')+'</p><strong>'+esc(d.zh)+'</strong>'+[['构词与词源',d.formation],['词族',d.family],['搭配',d.collocation],['例句',d.example]].filter(x=>x[1]).map(([k,v])=>'<p><small>'+k+'</small><br>'+esc(v)+'</p>').join(''));return}
-body('<p>正在查词…</p>');try{const res=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w),{signal:AbortSignal.timeout(5500)});const data=await res.json();const m=data[0].meanings[0];body('<p>'+esc(m.partOfSpeech)+'</p><strong>'+esc(m.definitions[0].definition)+'</strong>')}catch{body('<p><a target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-chinese-simplified/'+encodeURIComponent(w)+'">查看剑桥英汉词典 ↗</a></p>')}}
+async function showWord(raw){
+ const id=++lookup,w=raw.toLowerCase(),d=WORDS[w];
+ const p=active.paragraphs.find(s=>s.toLowerCase().match(new RegExp('\\b'+w+'\\b')))||'';
+ const sentence=p.match(/[^.!?]+[.!?]?/g)?.find(s=>s.toLowerCase().includes(w))?.trim()||p;
+ const body=def=>{if(id!==lookup)return;$('#definition').innerHTML='<span class="ey">WORD CARD</span><h2>'+esc(raw)+'</h2>'+def+'<hr><small>IN CONTEXT</small><p lang="en">'+esc(sentence)+'</p>'};
+ if(!$('#card').open)$('#card').showModal();
+ body('<p>Looking up this word…</p>');
+ try{
+  const res=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w),{signal:AbortSignal.timeout(5500)});
+  if(!res.ok)throw new Error('Dictionary request failed');
+  const data=await res.json(),entry=data[0],meaning=entry.meanings?.[0],definition=meaning?.definitions?.[0]?.definition;
+  if(!definition)throw new Error('No definition');
+  const isEnglish=v=>v&&!/[\\u3400-\\u9fff]/.test(v);
+  const extras=d?[['WORD FORMATION & ORIGIN',d.formation],['WORD FAMILY',d.family],['COLLOCATIONS',d.collocation],['EXAMPLE',d.example]].filter(x=>isEnglish(x[1])):[];
+  body('<p>'+esc(meaning.partOfSpeech||d?.pos||'')+' '+esc(entry.phonetic||d?.ipa||'')+'</p><strong>'+esc(definition)+'</strong>'+extras.map(([k,v])=>'<p><small>'+k+'</small><br>'+esc(v)+'</p>').join(''))
+ }catch{
+  body('<p>Definition unavailable right now.</p><p><a target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english/'+encodeURIComponent(w)+'">Open Cambridge Dictionary ↗</a></p>')
+ }
+}
 function toggleWordFavorite(raw,paragraphIndex){
  const key=raw.toLowerCase(),on=!wordFavorites[key];
  if(on){wordFavorites[key]={word:raw,articleId:active.id,paragraph:Number(paragraphIndex||0)};quoteArticles[active.id]=active;put('quoteArticles',quoteArticles)}
  else delete wordFavorites[key];
  put('wordFavorites',wordFavorites);
- document.querySelectorAll('[data-word]').forEach(el=>{if(el.dataset.word.toLowerCase()===key){el.classList.toggle('saved-word',on);el.title=on?'双击取消收藏':'单击查词，双击收藏'}});
- notice(on?'单词已收藏':'已取消单词收藏')
+ document.querySelectorAll('[data-word]').forEach(el=>{if(el.dataset.word.toLowerCase()===key){el.classList.toggle('saved-word',on);el.title=on?'Double-click to remove':'Click for definition; double-click to save'}});
+ notice(on?'Word saved':'Word removed from favorites')
 }
 let wordClickTimer;
 $('#close').onclick=()=>$('#card').close();$('#card').onclick=e=>{if(e.target===$('#card'))$('#card').close()};$('#main').onclick=e=>{let el=e.target.closest('[data-open],[data-word]');if(!el)return;if(el.dataset.word){if(!window.getSelection()?.isCollapsed)return;clearTimeout(wordClickTimer);if(e.detail>1)return;wordClickTimer=setTimeout(()=>showWord(el.dataset.word),230)}else{active=all().find(a=>a.id===el.dataset.open);selected=true;view='today';render();window.scrollTo(0,0)}};
 $('#main').ondblclick=e=>{const el=e.target.closest('[data-word]');if(!el)return;e.preventDefault();clearTimeout(wordClickTimer);toggleWordFavorite(el.dataset.word,el.closest('p')?.dataset.paragraph)};
 $('#main').onkeydown=e=>{if(e.target.dataset.word&&['Enter',' '].includes(e.key)){e.preventDefault();showWord(e.target.dataset.word)}};
-$('#saved').innerHTML=favoriteIcon+' 收藏库';$('#saved').onclick=()=>{view=view==='saved'?'today':'saved';render()};$('#today').onclick=()=>{view='today';selected=false;active=initial();render()};
+$('#saved').innerHTML=favoriteIcon+' Favorites';$('#saved').onclick=()=>{view=view==='saved'?'today':'saved';render()};$('#today').onclick=()=>{view='today';selected=false;active=initial();render()};
 function articleFromFeed(j,key){
  const t=j?.tfa;if(!t?.extract)return null;
- return {id:'wiki-'+t.title,title:t.titles.normalized,topic:'Wikipedia',level:'进阶',date:key,paragraphs:[t.extract],focus:[],source:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.title)}
+ return {id:'wiki-'+t.title,title:t.titles.normalized,topic:'Wikipedia',level:'Advanced',date:key,paragraphs:[t.extract],focus:[],source:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.title)}
 }
 let recentForDay='';
 async function loadRecentReadings(){
@@ -90,7 +107,7 @@ async function refresh(){
 const clips=load('clips',[]), quoteArticles=load('quoteArticles',{}), wordFavorites=load('wordFavorites',{});
 let choice=null, section='clips';
 const picker=document.createElement('button');
-picker.className='clipPicker';picker.hidden=true;picker.innerHTML=favoriteIcon;picker.setAttribute('aria-label','收藏选中表达');picker.title='收藏选中表达';
+picker.className='clipPicker';picker.hidden=true;picker.innerHTML=favoriteIcon;picker.setAttribute('aria-label','Save selected expression');picker.title='Save selected expression';
 document.body.append(picker);
 function clearChoice(){choice=null;picker.hidden=true}
 document.addEventListener('selectionchange',()=>{
@@ -127,7 +144,7 @@ picker.onclick=()=>{
  if(!clips.some(c=>c.articleId===record.articleId&&c.first===record.first&&c.start===record.start&&c.text===record.text)){
  quoteArticles[active.id]=active;put('quoteArticles',quoteArticles);
  clips.unshift(record);put('clips',clips)}
- getSelection().removeAllRanges();const savedRecord=record;clearChoice();const y=scrollY;render();scrollTo(0,y);focusSavedExpression(savedRecord,false);notice('已收藏到「句子与表达」')
+ getSelection().removeAllRanges();const savedRecord=record;clearChoice();const y=scrollY;render();scrollTo(0,y);focusSavedExpression(savedRecord,false);notice('Saved to “Sentences & Expressions”')
 };
 function notice(msg){const n=document.createElement('div');n.className='readNotice';n.setAttribute('role','status');n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),1500)}
 function dropStar(){
@@ -142,10 +159,10 @@ function dropStar(){
 function renderLibrary(heading){
  const articles=Object.values(saved).reverse(),favoriteWords=Object.entries(wordFavorites);
  let cards,title,empty;
- if(section==='clips'){title='句子与表达';cards=clips.map((c,i)=>'<button class="shelfCard" data-clip="'+i+'"><strong lang="en">'+esc(c.text)+'</strong><small>'+esc(quoteArticles[c.articleId]?.title)+'</small></button>').join('');empty='在正文中选中一句话或一个短语，再点「收藏选中表达」。'}
- else if(section==='words'){title='收藏单词';cards=favoriteWords.map(([key,w])=>'<button class="shelfCard wordShelf" data-saved-word="'+esc(key)+'"><strong lang="en">'+esc(w.word)+'</strong><small>'+esc(quoteArticles[w.articleId]?.title||'阅读收藏')+' · 双击取消收藏</small></button>').join('');empty='在正文中双击任意单词即可收藏。'}
- else{title='收藏文章';cards=articles.map(a=>'<button class="shelfCard" data-open="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(a.topic)+' · '+esc(a.level)+'</small></button>').join('');empty='在阅读正文上方点星星收藏文章。'}
- $('#main').innerHTML=heading+'<div class="shelf"><aside class="panel"><h3>'+favoriteIcon+' 收藏库</h3>'+[['clips','句子与表达',clips.length],['words','单词',favoriteWords.length],['articles','文章',articles.length]].map(([key,name,n])=>'<button data-section="'+key+'" aria-pressed="'+(section===key)+'">'+name+' <small>'+n+'</small></button>').join('')+'</aside><section><h3>'+title+'</h3><div class="shelfGrid">'+(cards||empty)+'</div></section></div>';
+ if(section==='clips'){title='Sentences & Expressions';cards=clips.map((c,i)=>'<button class="shelfCard" data-clip="'+i+'"><strong lang="en">'+esc(c.text)+'</strong><small>'+esc(quoteArticles[c.articleId]?.title)+'</small></button>').join('');empty='Select a sentence or expression in the article, then tap the star.'}
+ else if(section==='words'){title='Saved Words';cards=favoriteWords.map(([key,w])=>'<button class="shelfCard wordShelf" data-saved-word="'+esc(key)+'"><strong lang="en">'+esc(w.word)+'</strong><small>'+esc(quoteArticles[w.articleId]?.title||'Reading favorite')+' · Double-click to remove</small></button>').join('');empty='Double-click any word in the article to save it.'}
+ else{title='Saved Articles';cards=articles.map(a=>'<button class="shelfCard" data-open="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(a.topic)+' · '+esc(levelName(a.level))+'</small></button>').join('');empty='Tap the star above an article to save it.'}
+ $('#main').innerHTML=heading+'<div class="shelf"><aside class="panel"><h3>'+favoriteIcon+' Favorites</h3>'+[['clips','Sentences & Expressions',clips.length],['words','Words',favoriteWords.length],['articles','Articles',articles.length]].map(([key,name,n])=>'<button data-section="'+key+'" aria-pressed="'+(section===key)+'">'+name+' <small>'+n+'</small></button>').join('')+'</aside><section><h3>'+title+'</h3><div class="shelfGrid">'+(cards||empty)+'</div></section></div>';
  document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>{section=b.dataset.section;render()});
  document.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>clipDetail(Number(b.dataset.clip)));
  document.querySelectorAll('[data-saved-word]').forEach(b=>b.ondblclick=()=>{delete wordFavorites[b.dataset.savedWord];put('wordFavorites',wordFavorites);render()})
@@ -161,7 +178,7 @@ function focusSavedExpression(c,smooth=true){
 }
 function clipDetail(i){
  const c=clips[i],a=quoteArticles[c.articleId];if(!a)return;
- $('#definition').innerHTML='<button id="unclip" class="favorite-star" aria-label="取消收藏表达" aria-pressed="true">'+favoriteIcon+'</button><blockquote>'+esc(c.text)+'</blockquote><small>'+esc(a.title)+' · 第 '+(c.first+1)+' 段</small>'+a.paragraphs.slice(c.first,c.last+1).map(p=>'<p>'+esc(p)+'</p>').join('')+'<button class="done" id="readSource">回到原文</button>';
+ $('#definition').innerHTML='<button id="unclip" class="favorite-star" aria-label="Remove saved expression" aria-pressed="true">'+favoriteIcon+'</button><blockquote>'+esc(c.text)+'</blockquote><small>'+esc(a.title)+' · Paragraph '+(c.first+1)+'</small>'+a.paragraphs.slice(c.first,c.last+1).map(p=>'<p>'+esc(p)+'</p>').join('')+'<button class="done" id="readSource">Return to article</button>';
  $('#card').showModal();
  $('#unclip').onclick=()=>{clips.splice(i,1);put('clips',clips);if(!clips.some(x=>x.articleId===a.id)){delete quoteArticles[a.id];put('quoteArticles',quoteArticles)}$('#card').close();render()};
  $('#readSource').onclick=()=>{$('#card').close();view='today';active=a;selected=true;render();requestAnimationFrame(()=>requestAnimationFrame(()=>focusSavedExpression(c,true)))}

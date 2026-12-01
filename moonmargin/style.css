@@ -43,12 +43,12 @@ nav a{font-size:13px;color:var(--olive);text-decoration:none}
 @media(prefers-reduced-motion:reduce){.star-icon,.clip-paragraph-focus,.clip-focus,.clipPicker{animation:none!important;transition:none!important}}
 
 /* Interactive star-jar physics */
-.jarArt{width:190px;height:178px;margin:12px auto 2px;overflow:hidden;touch-action:none}
+.jarArt{width:190px;height:230px;margin:12px auto 2px;overflow:hidden;touch-action:none}
 .jarArt .glass{width:112px;height:120px;left:39px;top:42px;border-width:2px;border-radius:24px 24px 31px 31px;transform:rotate(var(--jar-angle,-7deg)) translateZ(0);transform-origin:50% 58%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;will-change:left,top,transform;box-shadow:inset 8px -7px 0 rgba(191,199,181,.5),0 5px 12px rgba(74,79,68,.12)}
 .jarArt .glass.dragging{cursor:grabbing;box-shadow:inset 8px -7px 0 rgba(191,199,181,.5),0 9px 20px rgba(74,79,68,.22)}
 .jarArt .glass:before{left:13px;right:13px;height:14px;top:-15px}
 .jarArt .glass:after{left:12px;top:19px;height:45px}
 #jarCanvas{display:block;width:112px;height:120px;border-radius:22px 22px 29px 29px;pointer-events:none}
 .jarHint{font-size:12px!important;letter-spacing:.02em}
-@media(max-width:790px){.jarArt{width:210px;height:184px}.jarArt .glass{left:49px}}
+@media(max-width:790px){.jarArt{width:210px;height:238px}.jarArt .glass{left:49px}}
 @media(prefers-reduced-motion:reduce){.jarArt .glass{will-change:auto}}

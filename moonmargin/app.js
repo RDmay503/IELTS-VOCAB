@@ -152,7 +152,9 @@ function initJarPhysics(total,dropNew=false){
  const glass=$('.glass'),canvas=$('#jarCanvas'),art=$('.jarArt');if(!glass||!canvas||!art)return;
  const ctx=canvas.getContext('2d'),W=112,H=120,dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
- let particles=[],frame,last=performance.now(),angle=-7*Math.PI/180,targetAngle=angle,dragging=false,lastPoint=null,dropTimer;
+ const style=getComputedStyle(glass);
+ let particles=[],frame,last=performance.now(),angle=-7*Math.PI/180,angularV=0,dragging=false,lastPoint=null,dropTimer;
+ let jarX=parseFloat(style.left)||39,jarY=parseFloat(style.top)||27,jarVx=0,jarVy=0;
  const limit=28,baseCount=Math.min(Math.max(0,total-(dropNew?1:0)),limit);
  const palette=['#d99d36','#e6b85a','#c98b2e','#f0c873'];
  function addStar(falling=false,index=particles.length){
@@ -185,19 +187,37 @@ function initJarPhysics(total,dropNew=false){
  }
  function tick(now){
   const dt=Math.min(2,(now-last)/16.667||1);last=now;
-  if(!dragging){targetAngle+=(-7*Math.PI/180-targetAngle)*.055}
-  angle+=(targetAngle-angle)*.18;glass.style.setProperty('--jar-angle',(angle*180/Math.PI)+'deg');
-  const gx=-Math.sin(angle)*.24,gy=Math.cos(angle)*.24;
+  let containerAx=0,containerAy=0;
+  if(!dragging){
+   const oldVx=jarVx,oldVy=jarVy,maxL=Math.max(7,art.clientWidth-glass.offsetWidth-7),maxT=Math.max(27,art.clientHeight-glass.offsetHeight-5);
+   jarVy+=.38*dt;jarX+=jarVx*dt;jarY+=jarVy*dt;angle+=angularV*dt;
+   angularV+=((-7*Math.PI/180-angle)*.006-angularV*.028)*dt;
+   if(jarX<7){jarX=7;jarVx=Math.abs(jarVx)*.42;angularV+=.018}
+   if(jarX>maxL){jarX=maxL;jarVx=-Math.abs(jarVx)*.42;angularV-=.018}
+   if(jarY<27){jarY=27;jarVy=Math.abs(jarVy)*.35}
+   if(jarY>maxT){
+    jarY=maxT;
+    if(jarVy>0){jarVy=-jarVy*.34;if(Math.abs(jarVy)<.72)jarVy=0;angularV+=jarVx*.0025}
+    jarVx*=Math.pow(.965,dt)
+   }
+   containerAx=(jarVx-oldVx)/Math.max(dt,.01);containerAy=(jarVy-oldVy)/Math.max(dt,.01)
+  }
+  glass.style.left=jarX+'px';glass.style.top=jarY+'px';glass.style.setProperty('--jar-angle',(angle*180/Math.PI)+'deg');
+  const inertialX=Math.max(-1.25,Math.min(1.25,containerAx)),inertialY=Math.max(-1.25,Math.min(1.25,containerAy));
+  const gx=-Math.sin(angle)*.24-inertialX*.55,gy=Math.cos(angle)*.24-inertialY*.55;
   particles.forEach(p=>{p.vx=(p.vx+gx*dt)*.992;p.vy=(p.vy+gy*dt)*.992;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt+p.vx*.002;bounds(p)});
   collide();particles.forEach(bounds);draw();frame=requestAnimationFrame(tick)
  }
  function point(e){return{x:e.clientX,y:e.clientY,t:performance.now()}}
- function down(e){e.preventDefault();dragging=true;glass.classList.add('dragging');glass.setPointerCapture(e.pointerId);lastPoint=point(e)}
+ function down(e){
+  e.preventDefault();dragging=true;glass.classList.add('dragging');glass.setPointerCapture(e.pointerId);lastPoint=point(e);jarVx=0;jarVy=0
+ }
  function move(e){
-  if(!dragging||!lastPoint)return;const q=point(e),dx=q.x-lastPoint.x,dy=q.y-lastPoint.y,style=getComputedStyle(glass);
-  const left=parseFloat(style.left)||0,top=parseFloat(style.top)||0,maxL=art.clientWidth-glass.offsetWidth-7,maxT=art.clientHeight-glass.offsetHeight-5;
-  glass.style.left=Math.max(7,Math.min(maxL,left+dx))+'px';glass.style.top=Math.max(27,Math.min(maxT,top+dy))+'px';
-  targetAngle=Math.max(-.42,Math.min(.42,-7*Math.PI/180+dx*.025));
+  if(!dragging||!lastPoint)return;
+  const q=point(e),dx=q.x-lastPoint.x,dy=q.y-lastPoint.y,step=Math.max(.35,(q.t-lastPoint.t)/16.667),maxL=Math.max(7,art.clientWidth-glass.offsetWidth-7),maxT=Math.max(27,art.clientHeight-glass.offsetHeight-5);
+  jarX=Math.max(7,Math.min(maxL,jarX+dx));jarY=Math.max(27,Math.min(maxT,jarY+dy));
+  jarVx=Math.max(-18,Math.min(18,dx/step));jarVy=Math.max(-18,Math.min(18,dy/step));
+  angle=Math.max(-.48,Math.min(.48,-7*Math.PI/180+jarVx*.028));angularV=jarVx*.0025;
   particles.forEach(p=>{p.vx-=dx*.16;p.vy-=dy*.16});lastPoint=q
  }
  function up(e){if(!dragging)return;dragging=false;glass.classList.remove('dragging');lastPoint=null;try{glass.releasePointerCapture(e.pointerId)}catch{}}

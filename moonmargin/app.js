@@ -37,13 +37,13 @@ function words(p,index){
 function levelName(level){return level==='\u8fdb\u9636'?'Advanced':level}
 function item(a){return '<button class="item" data-open="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(levelName(a.level))+' · '+esc(a.topic)+'</small></button>'}
 function render(animate=false){
- clearChoice();
+ clearChoice();jarEngine?.destroy();jarEngine=null;
  document.documentElement.style.setProperty('--read',scale+'px');$('#today').className=view==='today'?'active':'';$('#saved').className=view==='saved'?'active':'';
  const heading='<div class="heading"><h1>'+(view==='saved'?'My Favorites':'Today’s Reading')+'</h1><span class="date">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'}).toUpperCase()+'</span></div>';
  if(view==='saved'){renderLibrary(heading);return}
  const a=active,n=Object.keys(done).length,length=a.paragraphs.join(' ').split(/\s+/).length;
- $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(levelName(a.level))+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="Woodcut-style moonlit mountains"></div><article class="panel paper"><div class="bar"><h3>Reading</h3><div class="actions"><button id="size" title="Adjust text size">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" title="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">Click a word for its definition; double-click to save it. Select any sentence or expression to save it.</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · Original article and authors</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ Finished · Star added to the jar':'✧ Finish reading and collect a star')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;My Star Jar</h3><div class="jarArt" aria-hidden="true"><i class="spark" style="top:18px;left:13px">✧</i><i class="spark" style="right:6px;top:57px">✦</i><i class="spark" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass"><div class="stars '+(animate?'drop':'')+'">'+('★'.repeat(Math.min(n,15)))+'</div></div></div><span class="count">'+n+'</span> stars<p>One finished reading, one new star</p></section><section class="panel side"><h3>More Readings</h3><select id="filter" aria-label="Reading level">'+['All',...new Set(all().map(v=>levelName(v.level)))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&!done[b.id]&&(filter==='All'||levelName(b.level)===filter)).map(item).join('')||'<p>No unread articles at this level.</p>')+'</section></aside></div>';
- $('#size').onclick=()=>{scale=scale>=24?18:scale+2;put('scale',scale);render()};$('#bookmark').onclick=e=>{const button=e.currentTarget,on=!saved[a.id];if(on)saved[a.id]=a;else delete saved[a.id];put('saved',saved);button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',on?'Remove article from favorites':'Save article');button.title=on?'Remove article from favorites':'Save article';button.classList.remove('star-just-toggled');void button.offsetWidth;button.classList.add('star-just-toggled');notice(on?'Article saved':'Article removed from favorites')};$('#finish').onclick=()=>{if(done[a.id])return;done[a.id]=true;put('done',done);render();dropStar()};$('#filter').onchange=e=>{filter=e.target.value;render()}
+ $('#main').innerHTML=heading+'<div class="grid"><section><div class="hero"><div class="heroText"><span class="ey">✧ &nbsp; '+(a.id===initial().id?'THE DAILY READ':'READING ARCHIVE')+'</span><h2>'+esc(a.title)+'</h2><div class="meta"><span class="tag">'+esc(levelName(a.level))+'</span><span>'+esc(a.topic)+'</span><span>· '+Math.max(1,Math.ceil(length/120))+' min</span></div></div><img src="moon.jpg" alt="Woodcut-style moonlit mountains"></div><article class="panel paper"><div class="bar"><h3>Reading</h3><div class="actions"><button id="size" title="Adjust text size">Aa</button><button id="bookmark" class="favorite-star" aria-label="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" title="'+(saved[a.id]?'Remove article from favorites':'Save article')+'" aria-pressed="'+Boolean(saved[a.id])+'">'+favoriteIcon+'</button></div></div><p class="hint">Click a word for its definition; double-click to save it. Select any sentence or expression to save it.</p><div class="text" lang="en">'+a.paragraphs.map((p,i)=>'<p data-paragraph="'+i+'">'+words(p,i)+'</p>').join('')+'</div>'+(a.source?'<p><a href="'+esc(a.source)+'" target="_blank" rel="noopener">Wikipedia · Original article and authors</a> · CC BY-SA 4.0</p>':'')+'<button class="done" id="finish" '+(done[a.id]?'disabled':'')+'>'+(done[a.id]?'✓ Finished · Star added to the jar':'✧ Finish reading and collect a star')+'</button></article></section><aside><section class="panel jarpanel"><h3>✧ &nbsp;My Star Jar</h3><div class="jarArt"><i class="spark" aria-hidden="true" style="top:18px;left:13px">✧</i><i class="spark" aria-hidden="true" style="right:6px;top:57px">✦</i><i class="spark" aria-hidden="true" style="left:17px;top:91px;font-size:13px">✧</i><div class="glass" role="img" aria-label="A draggable jar filled with collected stars"><canvas id="jarCanvas" aria-hidden="true"></canvas></div></div><span class="count">'+n+'</span> stars<p class="jarHint">Drag the jar and shake the stars</p></section><section class="panel side"><h3>More Readings</h3><select id="filter" aria-label="Reading level">'+['All',...new Set(all().map(v=>levelName(v.level)))].map(v=>'<option '+(v===filter?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+ (all().filter(b=>b.id!==a.id&&!done[b.id]&&(filter==='All'||levelName(b.level)===filter)).map(item).join('')||'<p>No unread articles at this level.</p>')+'</section></aside></div>';
+ $('#size').onclick=()=>{scale=scale>=24?18:scale+2;put('scale',scale);render()};$('#bookmark').onclick=e=>{const button=e.currentTarget,on=!saved[a.id];if(on)saved[a.id]=a;else delete saved[a.id];put('saved',saved);button.setAttribute('aria-pressed',on);button.setAttribute('aria-label',on?'Remove article from favorites':'Save article');button.title=on?'Remove article from favorites':'Save article';button.classList.remove('star-just-toggled');void button.offsetWidth;button.classList.add('star-just-toggled');notice(on?'Article saved':'Article removed from favorites')};$('#finish').onclick=()=>{if(done[a.id])return;done[a.id]=true;put('done',done);render(true)};$('#filter').onchange=e=>{filter=e.target.value;render()};initJarPhysics(n,animate)
 }
 let lookup=0;
 async function showWord(raw){
@@ -147,14 +147,64 @@ picker.onclick=()=>{
  getSelection().removeAllRanges();const savedRecord=record;clearChoice();const y=scrollY;render();scrollTo(0,y);focusSavedExpression(savedRecord,false);notice('Saved to “Sentences & Expressions”')
 };
 function notice(msg){const n=document.createElement('div');n.className='readNotice';n.setAttribute('role','status');n.textContent=msg;document.body.append(n);setTimeout(()=>n.remove(),1500)}
-function dropStar(){
- const jar=$('.jarpanel'),glass=$('.glass'),stars=$('.stars'),n=Object.keys(done).length;
- jar.scrollIntoView({block:'center',behavior:'instant'});
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- stars.textContent='★'.repeat(Math.min(n-1,15));
- const star=document.createElement('span');star.className='fallingStar';star.textContent='★';glass.append(star);
- const flight=star.animate([{transform:'translate(-70px,-115px) rotate(-125deg) scale(1.6)'},{offset:.46,transform:'translate(-8px,-93px) rotate(-38deg) scale(1.3)'},{offset:.85,transform:'translate(0,0) rotate(9deg)'},{transform:'translate(0,-4px) rotate(0)'}],{duration:950,easing:'ease-in-out'});
- flight.onfinish=()=>{star.remove();stars.textContent='★'.repeat(Math.min(n,15));glass.animate([{rotate:'0deg'},{rotate:'5deg'},{rotate:'-3deg'},{rotate:'0deg'}],{duration:330})}
+let jarEngine=null;
+function initJarPhysics(total,dropNew=false){
+ const glass=$('.glass'),canvas=$('#jarCanvas'),art=$('.jarArt');if(!glass||!canvas||!art)return;
+ const ctx=canvas.getContext('2d'),W=112,H=120,dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ let particles=[],frame,last=performance.now(),angle=-7*Math.PI/180,targetAngle=angle,dragging=false,lastPoint=null,dropTimer;
+ const limit=28,baseCount=Math.min(Math.max(0,total-(dropNew?1:0)),limit);
+ const palette=['#d99d36','#e6b85a','#c98b2e','#f0c873'];
+ function addStar(falling=false,index=particles.length){
+  if(particles.length>=limit)return;
+  const lane=index%7,row=Math.floor(index/7);
+  particles.push({x:20+lane*12+(row%2)*4,y:falling?8:Math.max(16,78-row*13-(index%3)*3),vx:falling?(index%2?.45:-.45):0,vy:falling?1.2:0,r:6.3+(index%3)*.45,rot:index*.83,vr:(index%2?.018:-.015),color:palette[index%palette.length]})
+ }
+ for(let i=0;i<baseCount;i++)addStar(false,i);
+ function bounds(p){
+  const inset=8+(p.y<28?(28-p.y)*.16:0),bottom=H-8-Math.max(0,Math.abs(p.x-W/2)-W*.29)*.2;
+  if(p.x-p.r<inset){p.x=inset+p.r;p.vx=Math.abs(p.vx)*.5}
+  if(p.x+p.r>W-inset){p.x=W-inset-p.r;p.vx=-Math.abs(p.vx)*.5}
+  if(p.y-p.r<7){p.y=7+p.r;p.vy=Math.abs(p.vy)*.38}
+  if(p.y+p.r>bottom){p.y=bottom-p.r;p.vy=-Math.abs(p.vy)*.42;p.vx*=.94}
+ }
+ function collide(){
+  for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){
+   const a=particles[i],b=particles[j],dx=b.x-a.x,dy=b.y-a.y,min=a.r+b.r,dist=Math.hypot(dx,dy)||.01;
+   if(dist>=min)continue;
+   const nx=dx/dist,ny=dy/dist,over=(min-dist)/2;a.x-=nx*over;a.y-=ny*over;b.x+=nx*over;b.y+=ny*over;
+   const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel<0){const impulse=-rel*.68;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny}
+  }
+ }
+ function starPath(x,y,r,rot){
+  ctx.beginPath();for(let i=0;i<10;i++){const rr=i%2?r:r*.44,a=rot-Math.PI/2+i*Math.PI/5,px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()
+ }
+ function draw(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{ctx.save();ctx.shadowColor='rgba(128,82,24,.24)';ctx.shadowBlur=3;starPath(p.x,p.y,p.r,p.rot);ctx.fillStyle=p.color;ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle='rgba(143,91,28,.55)';ctx.stroke();ctx.restore()})
+ }
+ function tick(now){
+  const dt=Math.min(2,(now-last)/16.667||1);last=now;
+  if(!dragging){targetAngle+=(-7*Math.PI/180-targetAngle)*.055}
+  angle+=(targetAngle-angle)*.18;glass.style.setProperty('--jar-angle',(angle*180/Math.PI)+'deg');
+  const gx=-Math.sin(angle)*.24,gy=Math.cos(angle)*.24;
+  particles.forEach(p=>{p.vx=(p.vx+gx*dt)*.992;p.vy=(p.vy+gy*dt)*.992;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt+p.vx*.002;bounds(p)});
+  collide();particles.forEach(bounds);draw();frame=requestAnimationFrame(tick)
+ }
+ function point(e){return{x:e.clientX,y:e.clientY,t:performance.now()}}
+ function down(e){e.preventDefault();dragging=true;glass.classList.add('dragging');glass.setPointerCapture(e.pointerId);lastPoint=point(e)}
+ function move(e){
+  if(!dragging||!lastPoint)return;const q=point(e),dx=q.x-lastPoint.x,dy=q.y-lastPoint.y,style=getComputedStyle(glass);
+  const left=parseFloat(style.left)||0,top=parseFloat(style.top)||0,maxL=art.clientWidth-glass.offsetWidth-7,maxT=art.clientHeight-glass.offsetHeight-5;
+  glass.style.left=Math.max(7,Math.min(maxL,left+dx))+'px';glass.style.top=Math.max(27,Math.min(maxT,top+dy))+'px';
+  targetAngle=Math.max(-.42,Math.min(.42,-7*Math.PI/180+dx*.025));
+  particles.forEach(p=>{p.vx-=dx*.16;p.vy-=dy*.16});lastPoint=q
+ }
+ function up(e){if(!dragging)return;dragging=false;glass.classList.remove('dragging');lastPoint=null;try{glass.releasePointerCapture(e.pointerId)}catch{}}
+ glass.addEventListener('pointerdown',down);glass.addEventListener('pointermove',move);glass.addEventListener('pointerup',up);glass.addEventListener('pointercancel',up);
+ frame=requestAnimationFrame(tick);
+ if(dropNew){art.closest('.jarpanel')?.scrollIntoView({block:'center',behavior:'smooth'});dropTimer=setTimeout(()=>addStar(true,total),260)}
+ jarEngine={addStar,destroy(){cancelAnimationFrame(frame);clearTimeout(dropTimer);glass.removeEventListener('pointerdown',down);glass.removeEventListener('pointermove',move);glass.removeEventListener('pointerup',up);glass.removeEventListener('pointercancel',up)}}
 }
 function renderLibrary(heading){
  const articles=Object.values(saved).reverse(),favoriteWords=Object.entries(wordFavorites);
